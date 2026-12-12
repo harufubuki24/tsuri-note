@@ -120,6 +120,7 @@ h2{font-size:22px;margin:22px 0 8px}
 .log li small{color:var(--sub)}
 .log li.first{border-color:var(--acc)}
 .ic{flex:none;width:56px;height:56px}.ic svg,.mi svg,.li svg{display:block;width:100%;height:100%}
+.ic.lock{display:grid;place-items:center;border-radius:50%;background:light-dark(#e6eef0,#16303a);border:2px dashed var(--line);color:var(--sub);font-size:26px;font-weight:800}
 .mi{display:inline-block;width:34px;height:34px;vertical-align:middle;margin-right:6px}
 .li{flex:none;width:30px;height:30px}
 .log li span.n{display:flex;align-items:center;gap:6px}
@@ -414,9 +415,9 @@ function render(){
   $('count').textContent=`${list.length}種`;
 
   $('list').innerHTML=list.length?list.map(f=>{
-    const got=st.caught.has(f.no);
+    const got=st.caught.has(f.no),seen=got||G.book.has(f.no);
     return `<article class="fish${got?' got':''}">
-      <div class="row"><span class="ic">${iconSvg(f)}</span><div class="nm"><h3>${esc(f.name)}</h3><small>No.${f.no}</small></div>
+      <div class="row">${seen?`<span class="ic">${iconSvg(f)}</span>`:'<span class="ic lock" aria-label="まだ釣っていない魚">？</span>'}<div class="nm"><h3>${esc(f.name)}</h3><small>No.${f.no}</small></div>
       <div class="price">${f.price.toLocaleString()}<small> ベル</small></div></div>
       <div class="row"><div class="tags" style="flex:1"><span class="rare" title="レア度">${'★'.repeat(rarity(f))}</span><span>${f.loc}</span><span>魚影 ${shadowText(f.shadow)}</span>${f.memo?`<span class="rain">${esc(f.memo)}</span>`:''}</div>
       <button class="catch" data-no="${f.no}" aria-pressed="${got}">${got?'釣った':'未'}</button></div>
@@ -635,7 +636,7 @@ function catchIt(){
   const f=G.fish.f,first=!G.book.has(f.no),t=performance.now(),perfect=G.R.perfect,bonus=perfect?Math.round(f.price*.5):0,earn=f.price+bonus;
   G.book.add(f.no);G.count++;G.bells+=earn;G.money+=earn;if(perfect)G.perfects++;
   G.parts.push({k:'txt',x:G.bob.x,y:G.bob.y-20,vx:0,vy:-40,g:0,life:0,max:1.6,s:'+'+earn.toLocaleString()+'ベル'});G.streak++;G.best=Math.max(G.best,G.streak);
-  G.log.unshift({no:f.no,name:f.name,price:f.price,first});G.log=G.log.slice(0,12);gSave();gUpdate();
+  G.log.unshift({no:f.no,name:f.name,price:f.price,first});G.log=G.log.slice(0,12);gSave();render();
   splash(G.bob.x,G.bob.y,26,1.4);G.ripples.push({x:G.bob.x,y:G.bob.y,t0:t,r:70});SFX.splash();
   G.leap={img:G.R.img,f,first,perfect,bonus,x0:G.bob.x,y0:G.bob.y,t0:t,dur:800};
   G.state='leap';G.fish=null;G.bob=null;G.R=null;G.hold=false;$('gBtn').textContent='…';msg('');
