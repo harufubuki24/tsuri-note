@@ -86,7 +86,7 @@ footer button{border:1.5px solid var(--line);background:var(--card);color:var(--
 .tabs a{color:#f2fbfa;text-decoration:none;font-weight:800;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.14)}
 .tabs a[aria-current=page]{background:var(--sand);color:#3b2a08}
 .stage{position:relative;border-radius:22px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#2b8aa0}
-.stage canvas{display:block;width:100%;cursor:pointer;touch-action:none}
+.stage canvas{display:block;width:100%;cursor:pointer;touch-action:pan-y}
 .big,#gBtn{touch-action:none;-webkit-user-select:none;user-select:none}
 button,.chip{touch-action:manipulation}
 @media(max-width:600px){.gbar .big{flex:1 1 100%;min-height:64px;font-size:22px}.stage{border-radius:16px}.msg span{font-size:15px}.msg span.big{font-size:34px}}
@@ -684,11 +684,23 @@ function stepReel(t,dt){
 // ---- input
 const gDown=()=>{ac();if(G.state!=='reel')press();if(G.state==='reel')G.hold=true};
 const gUp=()=>{G.hold=false};
-for(const el of [cv,$('gBtn')]){
+{const el=$('gBtn');
   el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){};gDown()});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,gUp);
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
+// 釣り場: 魚がかかってから巻き上げ中だけは押した瞬間に反応。それ以外はタップで投げ、なぞるとページをスクロールできる
+const holdState=()=>G.state==='nibble'||G.state==='bite'||G.state==='reel';
+let cvTap=null;
+function cvTouch(){const v=holdState()?'none':'pan-y';if(cv.style.touchAction!==v)cv.style.touchAction=v}
+cv.addEventListener('pointerdown',e=>{
+  if(holdState()){e.preventDefault();cvTap=null;try{cv.setPointerCapture(e.pointerId)}catch(_){};gDown();return}
+  if(e.button)return;cvTap={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+cv.addEventListener('pointermove',e=>{if(cvTap&&e.pointerId===cvTap.id&&Math.hypot(e.clientX-cvTap.x,e.clientY-cvTap.y)>10)cvTap=null});
+cv.addEventListener('pointerup',e=>{if(cvTap&&e.pointerId===cvTap.id){cvTap=null;gDown()}gUp()});
+for(const ev of ['pointercancel','lostpointercapture'])cv.addEventListener(ev,()=>{cvTap=null;gUp()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 $('gBtn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();gDown()}});
 $('gBtn').addEventListener('keyup',e=>{if(e.key==='Enter')gUp()});
 const spaceOK=e=>e.code==='Space'&&!$('game').hidden&&!(e.target.closest('input,select,a,button')&&e.target!==$('gBtn'));
@@ -881,6 +893,7 @@ function drawReel(t){
 let last=performance.now();
 function loop(t){
   const dt=Math.min(.05,(t-last)/1000);last=t;
+  cvTouch();
   if(!$('game').hidden&&W){
     if(bgKey!==G.loc+W+'x'+H)buildBG();
     step(t,dt);
