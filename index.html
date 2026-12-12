@@ -19,7 +19,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Round
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 header{background:linear-gradient(180deg,#0b8a9a 0%,#06505c 100%);color:#f2fbfa;position:relative;overflow:hidden;padding-bottom:0}
-header svg.waves{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:46px;display:block}
+header svg.waves{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:46px;display:block;pointer-events:none}
+header.game .wrap{padding-bottom:48px}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:800}
 .note{font-size:13px;opacity:.85;margin:6px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
@@ -176,9 +177,9 @@ h2{font-size:22px;margin:22px 0 8px}
   <div class="filters">
    <input type="search" id="q" placeholder="魚の名前で検索" aria-label="検索">
    <select id="sort" aria-label="並び順">
+    <option value="no">図鑑番号順</option>
     <option value="price">値段が高い順</option>
     <option value="size">魚影が大きい順</option>
-    <option value="no">図鑑番号順</option>
     <option value="name">名前順</option>
    </select>
    <label class="tg"><input type="checkbox" id="onlyLeft">未捕獲だけ</label>
@@ -322,7 +323,7 @@ const shadowText=s=>s==='背'?'背びれ':s==='細'?'細長い':['極小','小',
 const LOCS=['川','崖上','河口','池','海','桟橋'];
 
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const st={caught:new Set(store.get('fn.caught',[])),hemi:'N',view:store.get('fn.view','now'),locs:new Set(store.get('fn.locs',[])),sort:store.get('fn.sort','price'),onlyLeft:store.get('fn.onlyLeft',false),q:'',m:null,h:null};
+const st={caught:new Set(store.get('fn.caught',[])),hemi:'N',view:store.get('fn.view','now'),locs:new Set(store.get('fn.locs',[])),sort:store.get('fn.sort','no'),onlyLeft:store.get('fn.onlyLeft',false),q:'',m:null,h:null};
 const save=()=>{store.set('fn.caught',[...st.caught]);store.set('fn.hemi',st.hemi);store.set('fn.view',st.view);store.set('fn.locs',[...st.locs]);store.set('fn.sort',st.sort);store.set('fn.onlyLeft',st.onlyLeft)};
 
 const $=id=>document.getElementById(id);
@@ -895,7 +896,7 @@ requestAnimationFrame(loop);
 
 function route(){
   const game=location.hash==='#game';
-  $('game').hidden=!game;$('book').hidden=game;document.querySelector('header .stats').hidden=game;
+  $('game').hidden=!game;$('book').hidden=game;document.querySelector('header .stats').hidden=game;document.querySelector('header').classList.toggle('game',game);
   $('tBook').setAttribute('aria-current',game?'false':'page');$('tGame').setAttribute('aria-current',game?'page':'false');
   if(game){size();if(G.state==='idle')msg('タップして投げよう')}else gUp()
 }
